@@ -1,0 +1,12 @@
+# 密钥与本地配置
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# 截图快照中间产物（可保留，按需提交）
+# snapshots/
+
+# 截图中间产物（HTML 快照，可由 make_snapshots.py 重新生成）
+snapshots/

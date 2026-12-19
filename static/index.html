@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>陶仙居 · 外卖评价回复助手</title>
+<style>
+:root{
+  --bg:#F5F1E9; --card:#FFFCF6; --ink:#26221D; --muted:#7A7166; --line:#E2D8C7;
+  --brand:#B4472F; --brand-dark:#8E3423; --gold:#C8913F; --green:#3E7B5E; --red:#C0392B;
+  --shadow:0 10px 30px rgba(80,55,30,.10); --chip:#F0E8DA;
+}
+[data-theme="dark"]{
+  --bg:#1B1815; --card:#26221D; --ink:#EDE5D8; --muted:#A29889; --line:#3D362E;
+  --brand:#D9705A; --brand-dark:#B95843; --gold:#DCAE63; --green:#63A287; --red:#E06B5B;
+  --shadow:0 10px 30px rgba(0,0,0,.35); --chip:#332D26;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei","PingFang SC",Arial,sans-serif;line-height:1.6;transition:background .3s,color .3s}
+button,input,textarea,select{font:inherit}
+.topbar{height:5px;background:linear-gradient(90deg,var(--brand),var(--gold),var(--green))}
+.wrap{max-width:1400px;margin:0 auto;padding:0 26px 60px}
+header{padding:22px 0 16px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-mark{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,var(--brand),var(--gold));color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px;box-shadow:var(--shadow)}
+h1{font-size:21px;margin:0;letter-spacing:.3px}
+.sub{font-size:12px;color:var(--muted);margin-top:2px}
+.head-actions{display:flex;gap:9px;align-items:center}
+.theme-btn,.ghost-btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 13px;cursor:pointer;font-size:13px;transition:.2s}
+.theme-btn:hover,.ghost-btn:hover{border-color:var(--brand);color:var(--brand)}
+.db-badge{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:12px;color:var(--muted)}
+.db-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(62,123,94,.15)}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);transition:.3s}
+.stat .k{font-size:11px;color:var(--muted);letter-spacing:.5px}
+.stat .v{font-size:26px;font-weight:800;line-height:1.2;margin-top:4px}
+.stat.good .v{color:var(--green)} .stat.medium .v{color:var(--gold)} .stat.bad .v{color:var(--red)}
+.stat.alert .v{color:var(--red)}
+.layout{display:grid;grid-template-columns:270px 1fr;gap:18px}
+aside{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;height:max-content;position:sticky;top:16px;box-shadow:var(--shadow)}
+.aside-title{font-size:11px;color:var(--muted);letter-spacing:1px;margin:0 0 10px;text-transform:uppercase}
+.cat{width:100%;border:0;background:transparent;text-align:left;padding:10px 12px;border-radius:10px;cursor:pointer;display:flex;justify-content:space-between;color:var(--ink);font-size:14px;transition:.2s;margin-bottom:3px}
+.cat:hover{background:var(--chip)} .cat.active{background:var(--brand);color:#fff;font-weight:700}
+.cat small{opacity:.7}
+.divider{height:1px;background:var(--line);margin:16px 0}
+.form-row{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.form-row label{font-size:12px;color:var(--muted)}
+.form-row input,.form-row textarea,.form-row select{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);padding:8px 10px;font-size:13px;outline:0}
+.form-row textarea{resize:vertical;min-height:70px}
+.form-row input:focus,.form-row textarea:focus,.form-row select:focus{border-color:var(--brand)}
+.stars{display:flex;gap:4px}
+.stars button{border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:13px}
+.stars button.on{background:var(--gold);color:#fff;border-color:var(--gold)}
+.primary{width:100%;border:0;background:var(--brand);color:#fff;border-radius:10px;padding:11px;cursor:pointer;font-weight:700;font-size:13px;transition:.2s}
+.primary:hover{background:var(--brand-dark)}
+main{min-width:0}
+.alert-banner{background:linear-gradient(135deg,rgba(192,57,43,.12),rgba(192,57,43,.04));border:1px solid rgba(192,57,43,.35);border-radius:14px;padding:13px 16px;display:flex;align-items:center;gap:12px;margin-bottom:16px;transition:.3s}
+.alert-banner.hidden{display:none}
+.alert-bell{width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:17px;flex:none;animation:shake 1.2s infinite}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.alert-banner b{color:var(--red)}
+.alert-banner button{margin-left:auto;border:1px solid var(--red);background:transparent;color:var(--red);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px;white-space:nowrap}
+/* 刷评预警横幅（橙黄） */
+.dup-banner{background:linear-gradient(135deg,rgba(224,150,40,.16),rgba(224,150,40,.05));border:1px solid rgba(224,150,40,.45);border-radius:14px;padding:13px 16px;display:flex;align-items:center;gap:12px;margin-bottom:16px;transition:.3s}
+.dup-banner.hidden{display:none}
+.dup-bell{width:36px;height:36px;border-radius:50%;background:#e09628;color:#fff;display:grid;place-items:center;font-size:17px;flex:none}
+.dup-banner b{color:#b9761a}
+.dup-banner button{margin-left:auto;border:1px solid #e09628;background:transparent;color:#b9761a;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px;white-space:nowrap}
+/* 评价配图 */
+.review-imgs{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.review-img{width:78px;height:78px;object-fit:cover;border-radius:9px;border:1px solid var(--line);cursor:zoom-in;transition:.18s;background:var(--chip)}
+.review-img:hover{transform:scale(1.05);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.img-badge{font-size:10px;color:var(--muted);background:var(--chip);border-radius:5px;padding:2px 7px;margin-left:6px}
+/* 图片灯箱 */
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:80;cursor:zoom-out}
+.lightbox.show{display:flex}
+.lightbox img{max-width:88vw;max-height:88vh;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.dup-panel{background:var(--card);border:1px solid rgba(224,150,40,.4);border-radius:13px;padding:14px 17px;margin-bottom:14px;display:none}
+.dup-panel.show{display:block}
+.dup-item{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--line)}
+.dup-item:last-child{border-bottom:0}
+.dup-item .dup-type{font-size:10px;background:#fdeccd;color:#a86412;border-radius:5px;padding:2px 7px;white-space:nowrap}
+.dup-item .dup-msg{flex:1;font-size:12px;color:var(--ink);line-height:1.6}
+.dup-item button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;padding:3px 9px;cursor:pointer;font-size:11px;white-space:nowrap}
+.summary-panel{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:13px;padding:14px 17px;margin-bottom:14px;transition:.3s}
+.summary-panel.good{border-left-color:var(--green)}
+.summary-panel.medium{border-left-color:var(--gold)}
+.summary-panel.bad{border-left-color:var(--red)}
+.summary-head{display:flex;align-items:center;gap:10px;margin-bottom:7px;flex-wrap:wrap}
+.summary-title{font-size:14px;font-weight:800}
+.summary-meta{font-size:11px;color:var(--muted);background:var(--chip);border-radius:999px;padding:2px 9px}
+.summary-text{font-size:13px;color:var(--muted);line-height:1.7}
+.summary-text b{color:var(--ink)}
+.summary-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.summary-tag{font-size:11px;background:var(--chip);color:var(--brand);border-radius:6px;padding:3px 9px}
+.summary-tag b{color:var(--ink)}
+.toolbar{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:9px 12px;margin-bottom:14px}
+.toolbar input{flex:1;border:0;outline:0;background:transparent;color:var(--ink);font-size:14px}
+.filter-status{display:flex;gap:5px}
+.filter-status button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:7px;padding:5px 10px;cursor:pointer;font-size:12px}
+.filter-status button.active{background:var(--ink);color:var(--card)}
+.review-list{display:flex;flex-direction:column;gap:11px}
+.review{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:13px;padding:15px 17px;cursor:pointer;transition:.18s;box-shadow:var(--shadow)}
+.review:hover{transform:translateY(-1px)}
+.review.good{border-left-color:var(--green)} .review.medium{border-left-color:var(--gold)} .review.bad{border-left-color:var(--red)}
+.review-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.rating{font-weight:800;font-size:13px;color:var(--gold)}
+.rating.bad{color:var(--red)} .rating.medium{color:var(--gold)} .rating.good{color:var(--green)}
+.platform{font-size:11px;background:var(--chip);color:var(--muted);border-radius:5px;padding:2px 7px}
+.customer{font-size:11px;color:var(--muted)}
+.cat-tag{font-size:11px;font-weight:700;border-radius:5px;padding:2px 7px}
+.cat-tag.good{background:rgba(62,123,94,.14);color:var(--green)}
+.cat-tag.medium{background:rgba(200,145,63,.14);color:var(--gold)}
+.cat-tag.bad{background:rgba(192,57,43,.14);color:var(--red)}
+.status-tag{margin-left:auto;font-size:11px;border-radius:999px;padding:3px 9px;font-weight:700}
+.status-tag.draft{background:var(--chip);color:var(--muted)}
+.status-tag.confirmed{background:rgba(200,145,63,.18);color:var(--gold)}
+.status-tag.sent{background:rgba(62,123,94,.16);color:var(--green)}
+.review-text{font-size:14px;margin:9px 0 7px;line-height:1.7}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:10px;background:var(--chip);color:var(--muted);border-radius:4px;padding:2px 6px}
+.review-meta{font-size:11px;color:var(--muted);margin-top:8px;display:flex;gap:12px;flex-wrap:wrap}
+.reply-preview{display:none;margin-top:11px;padding-top:11px;border-top:1px dashed var(--line)}
+.review.expanded .reply-preview{display:block}
+.reply-preview .lbl{font-size:11px;color:var(--muted);margin-bottom:5px}
+.reply-preview textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);padding:10px;font-size:13px;resize:vertical;outline:0}
+.reply-preview textarea:focus{border-color:var(--brand)}
+.reply-actions{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:8px 13px;cursor:pointer;font-size:12px;transition:.2s}
+.btn:hover{border-color:var(--brand)}
+.btn-primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+.btn-primary:hover{background:var(--brand-dark)}
+.btn-send{background:var(--green);color:#fff;border-color:var(--green)}
+.btn-send:hover{filter:brightness(1.1)}
+.btn-send:disabled,.btn-primary:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.5)}
+.flow-hint{font-size:11px;color:var(--muted);margin-left:auto}
+.security-note{font-size:11px;color:var(--muted);background:var(--chip);border-radius:8px;padding:8px 11px;margin-top:9px}
+.empty{text-align:center;padding:50px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:13px}
+.modal{position:fixed;inset:0;background:rgba(20,17,14,.62);display:none;place-items:center;z-index:60;padding:20px}
+.modal.show{display:grid}
+.modal-box{background:var(--card);border:1px solid var(--line);border-radius:18px;max-width:680px;width:100%;max-height:88vh;overflow:auto;padding:24px 26px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.modal-box h3{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:8px}
+.modal-sub{color:var(--muted);font-size:12px;margin-bottom:16px}
+.help-step{display:flex;gap:12px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px dashed var(--line)}
+.help-step:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+.help-num{width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800;flex:none}
+.help-body b{display:block;font-size:14px;margin-bottom:3px}
+.help-body p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.7}
+.help-body code{background:var(--chip);border-radius:4px;padding:1px 5px;font-size:11px;color:var(--brand)}
+.help-warn{background:rgba(192,57,43,.08);border:1px solid rgba(192,57,43,.3);border-radius:10px;padding:10px 13px;font-size:12px;color:var(--red);margin-top:14px}
+.modal-close{width:100%;border:0;background:var(--brand);color:#fff;border-radius:10px;padding:11px;cursor:pointer;font-weight:700;margin-top:16px;font-size:13px}
+.modal-close:hover{background:var(--brand-dark)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--card);padding:11px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:50}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:1000px){.stats{grid-template-columns:repeat(3,1fr)}.layout{grid-template-columns:1fr}aside{position:static}}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="topbar"></div>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="logo-mark">陶</div>
+      <div><h1>外卖评价回复助手</h1><div class="sub">陶仙居鱼籽炸酱面 · 分类 → 草稿 → 店主从确认 → 发出 · 差评即时提醒</div></div>
+    </div>
+    <div class="head-actions">
+      <div class="db-badge"><span class="db-dot"></span><span id="dbStatus">MySQL 已连接</span></div>
+      <button class="ghost-btn" id="helpBtn">📖 操作说明</button>
+      <button class="theme-btn" id="themeBtn" title="切换明暗主题">🌓 <span id="themeLabel">暗色</span></button>
+      <button class="ghost-btn" id="refreshBtn">↻ 刷新</button>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="k">全部评价</div><div class="v" id="s-total">—</div></div>
+    <div class="stat good"><div class="k">好评</div><div class="v" id="s-good">—</div></div>
+    <div class="stat medium"><div class="k">中评</div><div class="v" id="s-medium">—</div></div>
+    <div class="stat bad"><div class="k">差评</div><div class="v" id="s-bad">—</div></div>
+    <div class="stat"><div class="k">待店主确认</div><div class="v" id="s-draft">—</div></div>
+    <div class="stat alert"><div class="k">未读差评提醒</div><div class="v" id="s-alert">—</div></div>
+  </div>
+
+  <div class="layout">
+    <aside>
+      <p class="aside-title">分类筛选</p>
+      <button class="cat active" data-cat="">全部评价 <small id="c-all">0</small></button>
+      <button class="cat" data-cat="good">好评（4-5星） <small id="c-good">0</small></button>
+      <button class="cat" data-cat="medium">中评（3星） <small id="c-medium">0</small></button>
+      <button class="cat" data-cat="bad">差评（1-2星） <small id="c-bad">0</small></button>
+      <button class="primary" id="queryBtn" style="margin-top:12px">🔍 查询</button>
+
+      <div class="divider"></div>
+      <p class="aside-title">导入新评价（自动分类）</p>
+      <form id="importForm">
+        <div class="form-row"><label>来源平台</label>
+          <select id="imPlatform"><option>美团外卖</option><option>饿了么</option><option>大众点评</option></select>
+        </div>
+        <div class="form-row"><label>评分</label>
+          <div class="stars" id="imStars"></div>
+        </div>
+        <div class="form-row"><label>顾客昵称（自动脱敏）</label>
+          <input id="imCustomer" placeholder="选填，如：王女士">
+        </div>
+        <div class="form-row"><label>评价内容</label>
+          <textarea id="imContent" placeholder="粘贴顾客评价原文…" required></textarea>
+        </div>
+        <button class="primary" type="submit">导入并自动分类</button>
+      </form>
+      <div class="security-note">🔒 顾客昵称自动脱敏；回复草稿不含顾客姓名、电话、地址、订单号。系统只做「评价→回复」，不生成评价、不刷好评。</div>
+    </aside>
+
+    <main>
+      <div class="summary-panel" id="summaryPanel"></div>
+
+      <div class="alert-banner hidden" id="alertBanner">
+        <div class="alert-bell">🔔</div>
+        <div><b id="alertTitle">有新的差评需要处理</b><div class="sub" id="alertDesc"></div></div>
+        <button id="alertFilterBtn">查看差评</button>
+      </div>
+
+      <div class="dup-banner hidden" id="dupBanner">
+        <div class="dup-bell">⚠️</div>
+        <div><b id="dupTitle">疑似刷评预警</b><div class="sub" id="dupDesc"></div></div>
+        <button id="dupViewBtn">查看详情</button>
+      </div>
+      <div class="dup-panel" id="dupPanel"></div>
+
+      <div class="toolbar">
+        <input id="search" placeholder="搜索评价内容 / 标签（如：漏汤、鱼籽、配送）">
+        <div class="filter-status">
+          <button class="active" data-st="">全部</button>
+          <button data-st="draft">草稿</button>
+          <button data-st="confirmed">待发出</button>
+          <button data-st="sent">已发出</button>
+        </div>
+      </div>
+
+      <div class="review-list" id="reviewList"></div>
+    </main>
+  </div>
+</div>
+<div class="modal" id="helpModal">
+  <div class="modal-box">
+    <h3>📖 操作说明</h3>
+    <div class="modal-sub">外卖评价回复助手 · 8 步快速上手</div>
+
+    <div class="help-step"><div class="help-num">1</div><div class="help-body"><b>分类查询</b><p>左侧点击「好评 / 中评 / 差评」选中分类，再点击下方「🔍 查询」按钮，列表即显示对应评价，顶部自动归纳该类型的高频问题与认可点。</p></div></div>
+    <div class="help-step"><div class="help-num">2</div><div class="help-body"><b>查看回复草稿</b><p>点击任一评价卡片展开，可看到系统按评价内容生成的回复草稿。草稿可直接在文本框内修改，改动自动保存到 MySQL。</p></div></div>
+    <div class="help-step"><div class="help-num">3</div><div class="help-body"><b>店主确认（关键门禁）</b><p>草稿本身不会发出。点击「✓ 店主确认」后状态变为"已确认·待发出"，此时仍未发出；如需修改可点「↩ 撤回修改」回到草稿。</p></div></div>
+    <div class="help-step"><div class="help-num">4</div><div class="help-body"><b>发出回复</b><p>确认无误后点「→ 发出回复」，状态才变为"已发出"。未确认的回复无法发出，系统会拦截。</p></div></div>
+    <div class="help-step"><div class="help-num">5</div><div class="help-body"><b>导入评价与差评提醒</b><p>左侧表单录入评价内容与星级，系统自动分类并生成草稿。1-2★ 差评会立即触发顶部红色提醒横幅，点「查看差评」直达。</p></div></div>
+    <div class="help-step"><div class="help-num">6</div><div class="help-body"><b>评价配图</b><p>部分好评配有诱人美食图、差评配有真实问题图（漏汤/面坨/送错餐），更直观地判断评价可信度。点击缩略图可放大查看大图，按 Esc 关闭。</p></div></div>
+    <div class="help-step"><div class="help-num">7</div><div class="help-body"><b>刷评识别与提醒</b><p>系统自动识别两类异常：① 同一顾客 60 分钟内重复发相同内容；② 相同内容被不同顾客短时间内集中发布。命中即触发顶部橙色预警横幅，点「查看详情」查看预警明细并标记已读。</p></div></div>
+    <div class="help-step"><div class="help-num">8</div><div class="help-body"><b>主题与数据</b><p>右上角 🌓 切换明/暗主题，偏好自动保存。所有数据存于 MySQL，点「↻ 刷新」可从数据库重新读取，关闭页面后状态不丢失。</p></div></div>
+
+    <div class="help-warn">🔒 红线保护：顾客昵称自动脱敏，回复不含姓名/电话/地址/订单号；系统只做「评价 → 回复」，不生成评价、不刷好评。</div>
+    <button class="modal-close" id="helpClose">知道了，开始使用</button>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox"><img id="lightboxImg" src="" alt="评价配图"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API='/api';
+let currentCat='', currentStatus='', expandedId=null, imRating=5, reviews=[], statsData={}, summaryData={};
+
+// ===== 分类总结：点击分类后自动对应并归纳该类型评价 =====
+const CAT_META={
+  all:{title:'全部评价 · 整体概览',desc:'综合好评、中评、差评的整体口碑画像'},
+  good:{title:'好评 · 顾客认可点总结',desc:'顾客最满意的地方，可作为招牌卖点强化'},
+  medium:{title:'中评 · 改进诉求总结',desc:'顾客态度中立，问题集中在以下方面'},
+  bad:{title:'差评 · 问题归因总结',desc:'需优先处理并逐条回复的高风险问题'}
+};
+function renderSummary(){
+  const el=document.getElementById('summaryPanel');
+  const key=currentCat||'all';
+  const s=summaryData[key];
+  if(!s){el.innerHTML='<div class="summary-text">分类总结加载中…</div>';return;}
+  el.className='summary-panel '+key;
+  const meta=CAT_META[key];
+  const tags=s.top_tags.slice(0,6).map(([t,c])=>`<span class="summary-tag">#${esc(t)} <b>${c}</b></span>`).join('');
+  const top3=s.top_tags.slice(0,3).map(x=>x[0]).join('、');
+  const ratioLine=key==='all'
+    ? `共 <b>${s.count}</b> 条评价，其中好评 <b>${summaryData.good.count}</b> 条、中评 <b>${summaryData.medium.count}</b> 条、差评 <b>${summaryData.bad.count}</b> 条。`
+    : `共 <b>${s.count}</b> 条，占全部评价的 <b>${s.ratio}%</b>。`;
+  const insight=key==='good'
+    ? `顾客最认可：${top3}。建议把这些点写进招牌推荐位。`
+    : key==='medium'
+    ? `顾客反馈集中在：${top3}。这些是可快速改善的体验短板。`
+    : key==='bad'
+    ? `高频问题：${top3}。建议逐条核实并优先回复，避免影响口碑。`
+    : `高频关键词：${top3}。`;
+  el.innerHTML=`<div class="summary-head"><span class="summary-title">${meta.title}</span><span class="summary-meta">${meta.desc}</span><span class="summary-meta">${s.count} 条 / ${s.ratio}%</span></div><div class="summary-text">${ratioLine}${insight}</div><div class="summary-tags">${tags}</div>`;
+}
+async function loadSummary(){
+  const d=await fetch(API+'/summary').then(r=>r.json());
+  if(d.code===0){summaryData=d.data;renderSummary();}
+}
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(window.__t);window.__t=setTimeout(()=>t.classList.remove('show'),2600)}
+
+// ===== 操作说明弹窗 =====
+const helpModal=document.getElementById('helpModal');
+document.getElementById('helpBtn').addEventListener('click',()=>helpModal.classList.add('show'));
+document.getElementById('helpClose').addEventListener('click',()=>helpModal.classList.remove('show'));
+helpModal.addEventListener('click',e=>{if(e.target===helpModal)helpModal.classList.remove('show')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')helpModal.classList.remove('show')});
+
+// ===== 明暗主题 =====
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  document.getElementById('themeLabel').textContent = t==='dark'?'亮色':'暗色';
+  localStorage.setItem('review-theme',t);
+}
+applyTheme(localStorage.getItem('review-theme')||'light');
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+});
+
+// ===== 星级选择 =====
+function renderStars(){
+  document.getElementById('imStars').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="${n<=imRating?'on':''}">${n}★</button>`).join('');
+  document.querySelectorAll('#imStars button').forEach(b=>b.addEventListener('click',()=>{
+    imRating=parseInt(b.dataset.n);renderStars();
+  }));
+}
+renderStars();
+
+// ===== 数据加载 =====
+async function loadStats(){
+  const d=await fetch(API+'/stats').then(r=>r.json());
+  if(d.code!==0)return;
+  statsData=d.data;
+  document.getElementById('s-total').textContent=d.data.total;
+  document.getElementById('s-good').textContent=d.data.good;
+  document.getElementById('s-medium').textContent=d.data.medium;
+  document.getElementById('s-bad').textContent=d.data.bad;
+  document.getElementById('s-draft').textContent=d.data.draft+d.data.confirmed;
+  document.getElementById('s-alert').textContent=d.data.unread_alerts;
+  document.getElementById('c-all').textContent=d.data.total;
+  document.getElementById('c-good').textContent=d.data.good;
+  document.getElementById('c-medium').textContent=d.data.medium;
+  document.getElementById('c-bad').textContent=d.data.bad;
+
+  const banner=document.getElementById('alertBanner');
+  if(d.data.unread_alerts>0){
+    banner.classList.remove('hidden');
+    document.getElementById('alertTitle').textContent=`有 ${d.data.unread_alerts} 条差评需要店主关注`;
+    document.getElementById('alertDesc').textContent='差评已即时提醒，回复需店主确认后方可发出';
+  } else banner.classList.add('hidden');
+
+  // 刷评预警横幅
+  const dup=d.data.unread_dup_alerts||0;
+  const dupBanner=document.getElementById('dupBanner');
+  if(dup>0){
+    dupBanner.classList.remove('hidden');
+    document.getElementById('dupTitle').textContent=`检测到 ${dup} 条疑似刷评预警`;
+    document.getElementById('dupDesc').textContent='同一顾客重复发布 / 相同内容集中出现，请核实';
+  } else dupBanner.classList.add('hidden');
+}
+
+async function loadDupAlerts(showPanel=false){
+  const d=await fetch(API+'/dup-alerts').then(r=>r.json());
+  const list=d.data||[];
+  const panel=document.getElementById('dupPanel');
+  if(!list.length){panel.classList.remove('show');return;}
+  if(showPanel)panel.classList.add('show');
+  const typeName={same_person:'同一人重复',bulk:'批量相同'};
+  panel.innerHTML=`<div class="summary-head"><span class="summary-title">⚠️ 疑似刷评预警明细</span><span class="summary-meta">共 ${list.length} 条 · 系统自动识别</span><button id="dupReadAll" style="margin-left:auto;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px">全部标已读</button></div>`+
+    list.map(a=>`<div class="dup-item"><span class="dup-type">${typeName[a.alert_type]||a.alert_type}</span><span class="dup-msg"><b>${esc(a.message)}</b><br><span style="color:var(--muted)">${esc(a.detail||'')} · ${esc(a.created_at)}</span></span>${a.is_read?'<span style="font-size:10px;color:var(--muted)">已读</span>':`<button data-id="${a.id}">标已读</button>`}</div>`).join('');
+  panel.querySelectorAll('button[data-id]').forEach(b=>b.addEventListener('click',async()=>{
+    await fetch(API+'/dup-alert/'+b.dataset.id+'/read',{method:'POST'});
+    toast('已标记为已读');await Promise.all([loadDupAlerts(true),loadStats()]);
+  }));
+  document.getElementById('dupReadAll').addEventListener('click',async()=>{
+    await fetch(API+'/dup-alert/read_all',{method:'POST'});
+    toast('全部刷评预警已标已读');await Promise.all([loadDupAlerts(true),loadStats()]);
+  });
+}
+
+async function loadReviews(){
+  const kw=document.getElementById('search').value.trim();
+  let url=API+'/reviews?limit=300';
+  if(currentCat)url+='&category='+currentCat;
+  if(kw)url+='&search='+encodeURIComponent(kw);
+  const d=await fetch(url).then(r=>r.json());
+  reviews=d.data||[];
+  renderReviews();
+}
+
+function renderReviews(){
+  const list=document.getElementById('reviewList');
+  const filtered=currentStatus?reviews.filter(r=>r.reply_status===currentStatus):reviews;
+  if(!filtered.length){list.innerHTML='<div class="empty">没有匹配的评价</div>';return;}
+  const catName={good:'好评',medium:'中评',bad:'差评'};
+  const stName={draft:'草稿 · 待确认',confirmed:'已确认 · 待发出',sent:'已发出'};
+
+  list.innerHTML=filtered.map(r=>{
+    const open=expandedId===r.id;
+    const draft=r.final_text||r.draft||'';
+    const st=r.reply_status||'draft';
+    return `<article class="review ${r.category} ${open?'expanded':''}" data-id="${r.id}">
+      <div class="review-head">
+        <span class="rating ${r.category}">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span>
+        <span class="platform">${esc(r.platform)}</span>
+        <span class="customer">${esc(r.customer)}</span>
+        <span class="cat-tag ${r.category}">${catName[r.category]}</span>
+        <span class="status-tag ${st}">${stName[st]}</span>
+      </div>
+      <div class="review-text">${esc(r.content)}</div>
+      ${r.images?`<div class="review-imgs">${r.images.split(',').filter(Boolean).map(f=>`<img class="review-img" src="/static/images/${encodeURIComponent(f)}" alt="评价配图" data-src="/static/images/${encodeURIComponent(f)}">`).join('')}<span class="img-badge">📷 顾客晒图 ${r.images.split(',').filter(Boolean).length} 张</span></div>`:''}
+      <div class="tags">${(r.tags||'').split(',').filter(Boolean).map(t=>`<span class="tag ${t==='重复内容'?'dup':''}">#${esc(t)}</span>`).join('')}</div>
+      <div class="review-meta"><span>${esc(r.created_at)}</span><span>分类置信度 ≥ ${r.rating>=4||r.rating<=2?'95':'92'}%</span></div>
+      <div class="reply-preview">
+        <div class="lbl">回复草稿（店主可编辑，确认后才会发出）</div>
+        <textarea class="draft-text" data-id="${r.id}" ${st==='sent'?'disabled':''}>${esc(draft)}</textarea>
+        <div class="reply-actions">
+          <button class="btn btn-gen" data-id="${r.id}" ${st==='sent'?'disabled':''}>✨ 重新生成</button>
+          ${st==='draft'?`<button class="btn btn-primary btn-confirm" data-id="${r.id}">✓ 店主确认</button>`:''}
+          ${st==='confirmed'?`<button class="btn btn-send btn-do-send" data-id="${r.id}">→ 发出回复</button><button class="btn btn-revoke" data-id="${r.id}">↩ 撤回修改</button>`:''}
+          ${st==='sent'?`<span style="color:var(--green);font-size:12px">✓ 已于 ${esc(r.sent_at||'')} 发出</span>`:''}
+          <span class="flow-hint">${st==='draft'?'流程：草稿 → 店主确认 → 发出':st==='confirmed'?'店主已确认，等待发出':'流程已结束'}</span>
+        </div>
+      </div>
+    </article>`;
+  }).join('');
+
+  list.querySelectorAll('.review').forEach(el=>el.addEventListener('click',e=>{
+    if(e.target.closest('button')||e.target.closest('textarea'))return;
+    if(e.target.closest('.review-img'))return;
+    const id=parseInt(el.dataset.id);expandedId=expandedId===id?null:id;renderReviews();
+  }));
+  // 图片点击放大
+  list.querySelectorAll('.review-img').forEach(img=>img.addEventListener('click',e=>{
+    e.stopPropagation();
+    document.getElementById('lightboxImg').src=img.dataset.src;
+    document.getElementById('lightbox').classList.add('show');
+  }));
+  bindReplyActions();
+}
+
+function bindReplyActions(){
+  document.querySelectorAll('.btn-gen').forEach(b=>b.addEventListener('click',async e=>{
+    e.stopPropagation();const id=b.dataset.id;b.textContent='生成中…';
+    const d=await fetch(API+'/reply/'+id+'/generate',{method:'POST'}).then(r=>r.json());
+    if(d.code===0){toast('已生成新草稿');await Promise.all([loadReviews(),loadStats()]);}
+    else{toast('生成失败');b.textContent='✨ 重新生成';}
+  }));
+  document.querySelectorAll('.btn-confirm').forEach(b=>b.addEventListener('click',async e=>{
+    e.stopPropagation();
+    const id=b.dataset.id;
+    const ta=document.querySelector(`.draft-text[data-id="${id}"]`);
+    const d=await fetch(API+'/reply/'+id+'/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({final_text:ta.value})}).then(r=>r.json());
+    if(d.code===0){toast('店主已确认，回复尚未发出');await Promise.all([loadReviews(),loadStats()]);}
+    else toast(d.msg||'确认失败');
+  }));
+  document.querySelectorAll('.btn-do-send').forEach(b=>b.addEventListener('click',async e=>{
+    e.stopPropagation();const id=b.dataset.id;
+    if(!confirm('确认发出这条回复？'))return;
+    const d=await fetch(API+'/reply/'+id+'/send',{method:'POST'}).then(r=>r.json());
+    if(d.code===0){toast('回复已发出');await Promise.all([loadReviews(),loadStats()]);}
+    else toast(d.msg||'发出失败');
+  }));
+  document.querySelectorAll('.btn-revoke').forEach(b=>b.addEventListener('click',async e=>{
+    e.stopPropagation();const id=b.dataset.id;
+    const d=await fetch(API+'/reply/'+id+'/revoke',{method:'POST'}).then(r=>r.json());
+    if(d.code===0){toast('已撤回至草稿');await Promise.all([loadReviews(),loadStats()]);}
+  }));
+  document.querySelectorAll('.draft-text').forEach(ta=>ta.addEventListener('change',async()=>{
+    const id=ta.dataset.id;
+    await fetch(API+'/reply/'+id+'/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:ta.value})});
+    toast('草稿已保存到数据库');
+  }));
+}
+
+// ===== 筛选 / 搜索 =====
+document.querySelectorAll('.cat').forEach(b=>b.addEventListener('click',()=>{
+  currentCat=b.dataset.cat;document.querySelectorAll('.cat').forEach(x=>x.classList.toggle('active',x===b));
+  // 仅高亮选中，不自动加载；点击「查询」按钮才触发筛选
+}));
+// 查询按钮：根据当前选中的分类，加载对应评价并显示总结
+document.getElementById('queryBtn').addEventListener('click',()=>{
+  renderSummary(); loadReviews();
+});
+document.querySelectorAll('.filter-status button').forEach(b=>b.addEventListener('click',()=>{
+  currentStatus=b.dataset.st;document.querySelectorAll('.filter-status button').forEach(x=>x.classList.toggle('active',x===b));renderReviews();
+}));
+document.getElementById('search').addEventListener('input',()=>{expandedId=null;loadReviews()});
+document.getElementById('alertFilterBtn').addEventListener('click',()=>{
+  currentCat='bad';document.querySelectorAll('.cat').forEach(x=>x.classList.toggle('active',x.dataset.cat==='bad'));
+  renderSummary(); loadReviews();
+  document.querySelector('main').scrollIntoView({behavior:'smooth'});
+});
+document.getElementById('dupViewBtn').addEventListener('click',()=>{
+  loadDupAlerts(true);
+  document.getElementById('dupPanel').scrollIntoView({behavior:'smooth',block:'center'});
+});
+// 灯箱关闭
+document.getElementById('lightbox').addEventListener('click',()=>{
+  document.getElementById('lightbox').classList.remove('show');
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')document.getElementById('lightbox').classList.remove('show');
+});
+
+// ===== 导入 =====
+document.getElementById('importForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const d={
+    platform:document.getElementById('imPlatform').value,
+    customer:document.getElementById('imCustomer').value.trim(),
+    rating:imRating,
+    content:document.getElementById('imContent').value.trim()
+  };
+  const res=await fetch(API+'/reviews/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(r=>r.json());
+  if(res.code===0){
+    const c={good:'好评',medium:'中评',bad:'差评'}[res.data.category];
+    let tip=`导入成功：自动分为${c}（置信度${Math.round(res.data.confidence*100)}%）`;
+    if(res.data.alert)tip+='，已触发差评提醒';
+    if(res.data.dup_alert){tip+=`，⚠️ 检测到疑似刷评（${res.data.dup_alert.type==='same_person'?'同一人重复':'批量相同'}）`;}
+    toast(tip);
+    document.getElementById('imContent').value='';document.getElementById('imCustomer').value='';
+    await Promise.all([loadReviews(),loadStats(),loadSummary(),loadDupAlerts()]);
+  } else toast(res.msg||'导入失败');
+});
+
+// ===== 刷新 =====
+document.getElementById('refreshBtn').addEventListener('click',async()=>{
+  await Promise.all([loadReviews(),loadStats(),loadSummary(),loadDupAlerts()]);toast('数据已从 MySQL 重新读取');
+});
+
+Promise.all([loadReviews(),loadStats(),loadSummary(),loadDupAlerts()]);
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# 外卖评价回复助手 · Python 依赖
+# 安装：pip install -r requirements.txt
+
+Flask>=3.0,<4.0
+flask-cors>=4.0,<6.0
+mysql-connector-python>=9.0,<10.0
+openai>=1.40,<3.0
